@@ -1,4 +1,4 @@
-// 仅供 Windows 桌面宿主使用。窗口属于启动当前插件进程的 DSH；网页不能传递句柄或进程号。
+// 仅在官方 Windows 桌面宿主里创建一颗无边框的浮星。主窗口始终是当前宿主的父进程窗口。
 import { createRequire } from 'node:module'
 
 function windows() {
@@ -6,99 +6,172 @@ function windows() {
   const user = koffi.load('user32.dll')
   const gdi = koffi.load('gdi32.dll')
   const foreground = user.func('intptr_t __stdcall GetForegroundWindow()')
+  const activate = user.func('int __stdcall SetForegroundWindow(intptr_t)')
   const owner = user.func('uint32_t __stdcall GetWindowThreadProcessId(intptr_t, void *)')
-  const windowRect = user.func('int __stdcall GetWindowRect(intptr_t, void *)')
   const clientRect = user.func('int __stdcall GetClientRect(intptr_t, void *)')
   const clientOrigin = user.func('int __stdcall ClientToScreen(intptr_t, void *)')
   const dpiContext = user.func('intptr_t __stdcall SetThreadDpiAwarenessContext(intptr_t)')
-  const style = user.func('int __stdcall GetWindowLongW(intptr_t, int)')
+  const iconic = user.func('int __stdcall IsIconic(intptr_t)')
+  const zoomed = user.func('int __stdcall IsZoomed(intptr_t)')
+  const show = user.func('int __stdcall ShowWindowAsync(intptr_t, int)')
+  const create = user.func('intptr_t __stdcall CreateWindowExW(uint32_t, str16, str16, uint32_t, int, int, int, int, intptr_t, intptr_t, intptr_t, void *)')
+  const destroy = user.func('int __stdcall DestroyWindow(intptr_t)')
+  const exists = user.func('int __stdcall IsWindow(intptr_t)')
   const position = user.func('int __stdcall SetWindowPos(intptr_t, intptr_t, int, int, int, int, uint32_t)')
-  const region = user.func('int __stdcall GetWindowRgn(intptr_t, intptr_t)')
-  const setRegion = user.func('int __stdcall SetWindowRgn(intptr_t, intptr_t, int)')
-  const ellipse = gdi.func('intptr_t __stdcall CreateEllipticRgn(int, int, int, int)')
-  const release = gdi.func('int __stdcall DeleteObject(intptr_t)')
+  const layer = user.func('int __stdcall UpdateLayeredWindow(intptr_t, intptr_t, void *, void *, intptr_t, void *, uint32_t, void *, uint32_t)')
+  const capture = user.func('intptr_t __stdcall SetCapture(intptr_t)')
+  const release = user.func('int __stdcall ReleaseCapture()')
+  const peek = user.func('int __stdcall PeekMessageW(void *, intptr_t, uint32_t, uint32_t, uint32_t)')
+  const dispatch = user.func('intptr_t __stdcall DispatchMessageW(void *)')
+  const dcFor = gdi.func('intptr_t __stdcall CreateCompatibleDC(intptr_t)')
+  const deleteDC = gdi.func('int __stdcall DeleteDC(intptr_t)')
+  const dib = gdi.func('intptr_t __stdcall CreateDIBSection(intptr_t, void *, uint32_t, _Out_ void **, intptr_t, uint32_t)')
+  const select = gdi.func('intptr_t __stdcall SelectObject(intptr_t, intptr_t)')
+  const free = gdi.func('int __stdcall DeleteObject(intptr_t)')
 
-  function belongsToHarness(hwnd) {
+  function owns(hwnd) {
     const pid = new Uint32Array(1)
     return hwnd && owner(hwnd, pid) && pid[0] === process.ppid
   }
 
-  // 只改变置顶状态，保留原窗口的大小、位置、最大化状态和焦点。
-  function pin(hwnd, above) {
-    const flags = 0x0001 | 0x0002 | 0x0010 | 0x0200 // NOSIZE | NOMOVE | NOACTIVATE | NOOWNERZORDER
-    return position(hwnd, above ? -1 : -2, 0, 0, 0, 0, flags)
+  function physical(fn) {
+    const previous = dpiContext(-4) // PER_MONITOR_AWARE_V2，仅限同步调用
+    try { return fn() }
+    finally { if (previous) dpiContext(previous) }
   }
 
-  function capture() {
-    const hwnd = foreground()
-    if (!belongsToHarness(hwnd)) throw Error('请在 Harness 窗口内收起星夜')
-    const saved = ellipse(0, 0, 1, 1)
-    if (!saved) throw Error('无法保存窗口轮廓')
-    const hasRegion = region(hwnd, saved) !== 0
-    if (!hasRegion) release(saved)
-    const wasPinned = (style(hwnd, -20) & 0x0008) !== 0
-    if (!wasPinned) pin(hwnd, true)
-    return { hwnd, original: hasRegion ? saved : 0, wasPinned }
-  }
-
-  function restore({ hwnd, original, wasPinned }) {
-    const valid = belongsToHarness(hwnd)
-    if (!valid || !setRegion(hwnd, original, 1)) {
-      if (original) release(original)
-      if (valid) setRegion(hwnd, 0, 1)
-    }
-    if (valid && !wasPinned) pin(hwnd, false)
-  }
-
-  function clip({ hwnd }, [x, y, width, height]) {
-    if (!belongsToHarness(hwnd)) throw Error('工作台窗口已改变')
-    // 画卷按网页像素定位；窗口区域以含边框的物理左上角为原点。
-    const previous = dpiContext(-4) // PER_MONITOR_AWARE_V2，仅限当前同步调用
+  // 位图是插件自己的星徽，按屏幕像素绘制。0 透明度的像素不拦截鼠标。
+  function draw(star, left, top, size, pixels) {
+    const header = new Int32Array([40, size, -size, 1 | (32 << 16), 0, 0, 0, 0, 0, 0])
+    const bits = [null]
+    const dc = dcFor(0)
+    if (!dc) throw Error('无法创建星徽画布')
+    const bitmap = dib(dc, header, 0, bits, 0, 0)
+    let old
     try {
-      const outer = new Int32Array(4)
-      const client = new Int32Array(4)
-      const origin = new Int32Array(2)
-      if (!windowRect(hwnd, outer) || !clientRect(hwnd, client) || !clientOrigin(hwnd, origin)) {
-        throw Error('无法读取工作台尺寸')
-      }
-      const scale = client[2] / width
-      if (scale < .25 || scale > 8 || Math.abs(client[3] - height * scale) > 8) {
-        throw Error('工作台尺寸与画卷不符')
-      }
-      const cx = Math.round(origin[0] - outer[0] + x * scale)
-      const cy = Math.round(origin[1] - outer[1] + y * scale)
-      const r = Math.round(42 * scale)
-      const shape = ellipse(cx - r, cy - r, cx + r, cy + r)
-      // 成功后区域由系统接管。圆外既不绘制，也不会拦截桌面点击。
-      if (!shape || !setRegion(hwnd, shape, 1)) {
-        if (shape) release(shape)
-        throw Error('无法收起工作台窗口')
+      if (!bitmap || !bits[0]) throw Error('无法创建星徽位图')
+      koffi.encode(bits[0], 'uint8_t', pixels, pixels.length)
+      old = select(dc, bitmap)
+      const destination = new Int32Array([left, top])
+      const dimensions = new Int32Array([size, size])
+      const source = new Int32Array(2)
+      const blend = new Uint8Array([0, 0, 255, 1]) // AC_SRC_OVER / AC_SRC_ALPHA
+      if (!old || !layer(star, 0, destination, dimensions, dc, source, 0, blend, 2)) {
+        throw Error('无法显示透明星徽')
       }
     } finally {
-      if (previous) dpiContext(previous)
+      if (old) select(dc, old)
+      if (bitmap) free(bitmap)
+      deleteDC(dc)
     }
   }
-  return { capture, clip, restore }
+
+  function createStar(left, top, size, pixels) {
+    // LAYERED | TOOLWINDOW | TOPMOST；不能把浮星设为主窗口的子窗口，否则最小化时它也会消失。
+    const flags = 0x80000 | 0x80 | 8
+    const star = create(flags, 'STATIC', '星夜 · 返回 DeepSeek Harness', 0x80000100,
+      left, top, size, size, 0, 0, 0, null) // POPUP | SS_NOTIFY
+    if (!star) throw Error('无法创建星夜浮窗')
+    try {
+      draw(star, left, top, size, pixels)
+      if (!position(star, -1, left, top, size, size, 0x0040)) throw Error('无法显示星夜浮窗')
+      return star
+    } catch (error) {
+      destroy(star)
+      throw error
+    }
+  }
+
+  function fold([x, y, width, height, size], pixels, finish) {
+    const main = foreground()
+    if (!owns(main)) throw Error('收起时 Harness 已失去焦点')
+    const maximized = zoomed(main)
+    const client = new Int32Array(4)
+    const origin = new Int32Array(2)
+    if (!clientRect(main, client) || !clientOrigin(main, origin)) throw Error('无法定位 Harness')
+    const scale = client[2] / width
+    if (Math.abs(client[3] - height * scale) > 8 || Math.abs(size - 60 * scale) > 2) {
+      throw Error('收起时窗口尺寸已改变')
+    }
+    let left = Math.round(origin[0] + x * scale - size / 2)
+    let top = Math.round(origin[1] + y * scale - size / 2)
+    const star = createStar(left, top, size, pixels)
+    if (!show(main, 6)) {
+      destroy(star)
+      throw Error('无法最小化 Harness')
+    }
+    activate(star)
+
+    // 只处理这颗星的消息，按屏幕坐标拖动，不再受原窗口的边界限制。
+    const message = Buffer.alloc(48)
+    const x64 = koffi.sizeof('intptr_t') === 8
+    const typeOffset = x64 ? 8 : 4
+    const pointOffset = x64 ? 36 : 20
+    const deadline = Date.now() + 1800
+    let minimized = false
+    let drag
+    function update() {
+      if (!exists(star) || !owns(main)) return finish()
+      if (iconic(main)) minimized = true
+      else if (minimized || Date.now() > deadline) return finish()
+      while (peek(message, star, 0, 0, 1)) {
+        const code = message.readUInt32LE(typeOffset)
+        const px = message.readInt32LE(pointOffset)
+        const py = message.readInt32LE(pointOffset + 4)
+        if (code === 0x201) { // WM_LBUTTONDOWN
+          capture(star)
+          drag = { x: px, y: py, left, top, moved: false }
+        } else if (code === 0x200 && drag) { // WM_MOUSEMOVE
+          const dx = px - drag.x, dy = py - drag.y
+          if (!drag.moved && Math.hypot(dx, dy) < 4 * scale) continue
+          drag.moved = true
+          left = drag.left + dx
+          top = drag.top + dy
+          position(star, 0, left, top, 0, 0, 0x0015) // NOSIZE | NOZORDER | NOACTIVATE
+        } else if (code === 0x202 && drag) { // WM_LBUTTONUP
+          release()
+          if (!drag.moved) return finish()
+          drag = null
+        } else if (code === 0x10 || (code === 0x100 && message.readUInt32LE(2 * typeOffset) === 27)) {
+          return finish() // 关闭或 Esc
+        } else {
+          dispatch(message)
+        }
+      }
+    }
+    const pump = setInterval(() => physical(update), 12)
+    return () => {
+      clearInterval(pump)
+      if (drag) release()
+      if (owns(main) && iconic(main)) {
+        show(main, maximized ? 3 : 9)
+        activate(main)
+      }
+      if (exists(star)) destroy(star)
+      return [(left + size / 2 - origin[0]) / scale, (top + size / 2 - origin[1]) / scale]
+    }
+  }
+  return (point, pixels, finish) => physical(() => fold(point, pixels, finish))
 }
 
 export function registerStarWindow(ctx) {
   if (process.platform !== 'win32' || !process.connected ||
       !/[\\/]@deepseek-ai[\\/]dsh-desktop-host[\\/]lib[\\/]index\.js$/i.test(process.argv[1])) return
-  let api
+  let fold
   let active
 
   function restore() {
     if (!active) return
-    const { state, response, pulse } = active
+    const { response, pulse, close } = active
     active = undefined
     clearInterval(pulse)
-    api.restore(state)
-    response.end()
+    const origin = close()
+    response.end(JSON.stringify(origin))
   }
 
-  function handle(req, res) {
+  async function handle(req, res) {
     const action = req.headers['x-star-window']
-    if (req.method !== 'POST' || !['fold', 'move', 'expand'].includes(action)) {
+    if (req.method !== 'POST' || !['fold', 'expand'].includes(action)) {
       res.writeHead(400).end()
       return
     }
@@ -108,37 +181,35 @@ export function registerStarWindow(ctx) {
       return
     }
     const point = String(req.headers['x-star-position']).split(',').map(Number)
-    const [x, y, w, h] = point
-    if (point.length !== 4 || !point.every(Number.isFinite) ||
-        x < 41 || y < 41 || x > w - 41 || y > h - 41) {
+    const [x, y, w, h, size] = point
+    if (point.length !== 5 || !point.every(Number.isFinite) ||
+        x < 41 || y < 41 || x > w - 41 || y > h - 41 ||
+        !Number.isInteger(size) || size < 32 || size > 512) {
       res.writeHead(400).end()
       return
     }
-    if ((action === 'move') !== Boolean(active)) {
-      res.writeHead(409).end()
-      return
+    const pixels = Buffer.alloc(size * size * 4)
+    let offset = 0
+    for await (const chunk of req) {
+      if (offset + chunk.length > pixels.length) return res.writeHead(413).end()
+      offset += chunk.copy(pixels, offset)
     }
+    if (offset !== pixels.length) return res.writeHead(400).end()
+    if (active) return res.writeHead(409).end()
     try {
-      if (active) {
-        api.clip(active.state, point)
-        res.writeHead(204).end()
-        return
-      }
-      api ??= windows()
-      active = { state: api.capture(), response: res }
-      api.clip(active.state, point)
-      // 让收起状态和当前页面的连接同寿命。刷新、断开或卸载都要归还完整窗口。
+      fold ??= windows()
+      const close = fold(point, pixels, restore)
+      // 由这次请求持有浮窗；页面断开或插件卸载都要归还主窗口。
       res.once('close', () => {
         if (active?.response === res) restore()
       })
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
-      res.write(': folded\n\n')
-      active.pulse = setInterval(() => res.write(': active\n\n'), 30000)
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.write(' ')
+      const pulse = setInterval(() => res.write(' '), 30000)
+      active = { close, response: res, pulse }
     } catch (error) {
       console.warn('星夜收起失败', error)
-      res.writeHead(503)
-      restore()
-      if (!res.writableEnded) res.end()
+      res.writeHead(503).end()
     }
   }
 

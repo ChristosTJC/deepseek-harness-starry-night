@@ -8,6 +8,7 @@ function mountStarFrame(host) {
   const html=document.documentElement;
   const sky=atmosphere(host);
   const mist=sky.mist;
+  mist.id='sn-mist';
   const crescent=host.querySelector('#sn-crescent');
   const wrap=makeLayer(host,'div','overflow:visible;isolation:isolate;inset:auto;');
   const map={x:0,y:0,k:1,height:0};
@@ -25,7 +26,7 @@ function mountStarFrame(host) {
   seed.id='sn-seed';
   seed.title='展开星夜 · 拖动可移动';
   seed.setAttribute('aria-label',seed.title);
-  seed.style.cssText='position:fixed;width:84px;height:84px;border:0;border-radius:50%;cursor:grab;touch-action:none;transform:translate(-50%,-50%);z-index:999;outline-offset:2px;padding:0;background:transparent;';
+  seed.style.cssText='position:fixed;width:60px;height:60px;border:0;border-radius:50%;cursor:grab;touch-action:none;transform:translate(-50%,-50%);z-index:999;outline-offset:2px;padding:0;background:transparent;';
   installStarJewel(seed);
   seed.hidden=true;
   document.body.append(seed);
@@ -35,57 +36,48 @@ function mountStarFrame(host) {
   let pin=[118,197],moonFade=1;
   const quiet=()=>reduce.matches;
   const windowsApp=location.protocol==='dsh-app:' && html.dataset.platform==='win32';
-  let clipping,moveFrame=0;
-  function sendWindow(action){
-    return fetch('/harness-depth/window',{
-      method:'POST',
-      headers:{
-        'X-Star-Window':action,
-        'X-Star-Position':[ballX,ballY,innerWidth,innerHeight].join(',')
-      },
-      keepalive:action==='expand',
-      signal:action==='fold'?clipping.signal:undefined
-    }).then(response=>{
-      if(!response.ok)throw Error('星夜窗口请求失败：'+response.status);
-      return response;
-    });
-  }
-  // 保持连接直到用户展开。窗口控制不可用时立即回到会话，不留下蓝色空窗。
-  async function clipToStar(){
-    const connection=new AbortController();
-    clipping=connection;
+  let floating;
+  async function floatStar(){
+    const controller=new AbortController();
+    floating=controller;
     try{
-      const response=await sendWindow('fold');
-      await response.body.pipeTo(new WritableStream());
+      const size=Math.round(60*devicePixelRatio);
+      const pixels=await starJewelPixels(seed,size);
+      if(floating!==controller)return;
+      const response=await fetch('/harness-depth/window',{
+        method:'POST',
+        headers:{
+          'X-Star-Window':'fold',
+          'X-Star-Position':[ballX,ballY,innerWidth,innerHeight,size].join(',')
+        },
+        body:pixels,
+        signal:controller.signal
+      });
+      if(!response.ok)throw Error('星夜浮窗请求失败：'+response.status);
+      // 桌面浮星负责拖动。收到它最后的位置后，从那里展开原来的会话。
+      const [x,y]=await response.json();
+      if(floating===controller)placeBall(x,y);
     }catch(error){
-      if(clipping===connection)console.warn(error);
+      if(floating===controller)console.warn(error);
     }
-    if(clipping===connection)unfold();
+    if(floating===controller){
+      floating=null;
+      unfold();
+    }
   }
   function releaseWindow(){
     window.setStarDesktopFolded?.(false);
-    if(!clipping)return;
-    const connection=clipping;
-    clipping=null;
-    cancelAnimationFrame(moveFrame);
-    moveFrame=0;
-    sendWindow('expand').catch(console.warn).finally(()=>connection.abort());
-  }
-  function moveWindow(){
-    moveFrame=0;
-    if(!clipping)return;
-    const connection=clipping;
-    sendWindow('move').catch(error=>{
-      if(clipping!==connection)return;
-      console.warn(error);
-      unfold();
-    });
+    if(!floating)return;
+    const controller=floating;
+    floating=null;
+    fetch('/harness-depth/window',{
+      method:'POST',headers:{'X-Star-Window':'expand'},keepalive:true
+    }).catch(console.warn).finally(()=>controller.abort());
   }
   if(windowsApp)window.addEventListener('pagehide',releaseWindow,opt);
   function placeBall(x,y){
     ballX=pixel(clamp(x,42,innerWidth-42)); ballY=pixel(clamp(y,windowsApp?84:42,innerHeight-42));
     seed.style.left=ballX+'px';seed.style.top=ballY+'px';
-    if(clipping&&!moveFrame)moveFrame=requestAnimationFrame(moveWindow);
   }
   const pixel=value=>Math.round(value*devicePixelRatio)/devicePixelRatio;
   function sizeCanvas(canvas,width,height,scale){
@@ -179,9 +171,14 @@ function mountStarFrame(host) {
         if(focus?.isConnected)focus.focus({preventScroll:true});
       } else {
         host.style.visibility='hidden';
-        seed.focus({preventScroll:true});
-        if(windowsApp)clipToStar();
-        else window.setStarDesktopFolded?.(true);
+        if(windowsApp){
+          // Windows 会把最小化前的整窗画面再缩放一次，不让它带着第二枚星徽飞走。
+          seed.hidden=true;
+          floatStar();
+        }else{
+          seed.focus({preventScroll:true});
+          window.setStarDesktopFolded?.(true);
+        }
       }
     }
   }
@@ -220,7 +217,7 @@ function mountStarFrame(host) {
   function rest(){aimX=0;aimY=0;state.press=0}
   // 星雾属于工作台。只有收星完全结束后，星体以外才交给桌面。
   function hit(x,y){
-    return !folded||!!drag||Math.hypot(x-ballX,y-ballY)<39;
+    return !folded||!!drag||Math.hypot(x-ballX,y-ballY)<28;
   }
   function dust(t){
     const n=330;
@@ -355,6 +352,7 @@ function mountStarFrame(host) {
   }};
 }
 mountStarFrame.lunarBend=lunarBend;
+mountStarFrame.mark=whaleMark;
 mountStarFrame.sail=material.arc;
 mountStarFrame.orbit=material.orbit;
 window.mountStarFrame=mountStarFrame;

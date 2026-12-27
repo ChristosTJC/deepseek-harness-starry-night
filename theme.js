@@ -36,8 +36,6 @@
     eye: '<path d="M1.5 12S6 4.5 12 4.5 22.5 12 22.5 12 18 19.5 12 19.5 1.5 12 1.5 12Z"/><path class="sn-gilt" fill="currentColor" d="M12 8c.4 2.5 1.5 3.6 4 4-2.5.4-3.6 1.5-4 4-.4-2.5-1.5-3.6-4-4 2.5-.4 3.6-1.5 4-4z"/>',
     replay: '<path d="M3 3v6h6M3.2 9a9 9 0 1 1 1 8"/><path fill="currentColor" stroke="none" d="m10 8 6 4-6 4z"/>',
     palette: '<path d="M12 21A9.2 9.2 0 1 1 21 11c0 6-7 1-7 5 0 1.5 3 5-2 5z"/><g class="sn-gilt" fill="currentColor" stroke="none"><circle cx="7" cy="12" r="1.3"/><circle cx="9.5" cy="7.5" r="1.3"/><circle cx="15" cy="7.5" r="1.3"/></g>',
-    star: '<path d="M10 2c.5 7 2 9.5 9 10-7 .5-8.5 3-9 10-.5-7-2-9.5-9-10 7-.5 8.5-3 9-10z" fill="currentColor" stroke="none"/><path d="M19 2v6m-3-3h6"/>',
-    fold: '<circle cx="12" cy="12" r="6.6"/><path d="M6.7 11c-3.1 2.6-6.2 6.2-5.3 7.5C3.9 22.5 25.1 8.1 22 5c-.8-.8-3-.4-5.1.9M5 2v4M3 4h4"/>',
     panel: '<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M15 3v18"/>',
     minimize: '<path d="M4 13h16"/>',
     close: '<path d="M5 5l14 14M5 19 19 5"/>',
@@ -47,7 +45,7 @@
     item.type = 'button'
     item.dataset.iconName = icon
     item.ariaLabel = title
-    item.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + symbols[icon] + '</svg>'
+    if (icon !== 'star') item.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + symbols[icon] + '</svg>'
     item.addEventListener('click', action)
     parent?.append(item)
     return item
@@ -165,19 +163,48 @@
     painting?.setTheme(paintColors[palette])
     color.ariaLabel = '切换画卷配色 · 当前' + paintNames[palette]
   }
-  // 保留当前页面快照，原生布局在下面重新排版，避免白色界面抢先闪出。
-  function toggleNight(event) {
-    if (html.hasAttribute('data-sn-crossing')) return
-    if (!event || reduceMotion.matches || !document.startViewTransition) return changeTheme()
-    const origin = event.currentTarget.getBoundingClientRect()
-    html.style.setProperty('--sn-origin', (origin.left + origin.width / 2) + 'px ' + (origin.top + origin.height / 2) + 'px')
-    html.setAttribute('data-sn-crossing', '')
-    const transition = document.startViewTransition(changeTheme)
-    const finish = () => {
-      html.removeAttribute('data-sn-crossing')
-      html.style.removeProperty('--sn-origin')
+  // 把星空的终点钉在原版控件的实际位置。收起侧栏时，左下角仍保留同一个入口。
+  function seatToggle() {
+    if (!frame) return
+    const foot = frame.querySelector('[data-slot="sidebar.footer.action"]')?.parentElement
+    const compact = !foot || frame.hasAttribute('data-sidebar-collapsed') || frame.hasAttribute('data-sidebar-drawer')
+    if (compact) {
+      if (toggle.parentElement !== document.body) document.body.append(toggle)
+    } else if (foot.nextElementSibling !== toggle) {
+      foot.after(toggle)
     }
-    transition.finished.then(finish, finish)
+    toggle.toggleAttribute('data-compact', compact)
+    if (!mode && html.dataset.snCrossing === 'dock') aimAtWhale()
+  }
+  function aimAtWhale() {
+    const mark = toggle.querySelector('svg') || toggle
+    const rect = mark.getBoundingClientRect()
+    const x = rect.left + rect.width / 2 - innerWidth / 2
+    const y = rect.top + rect.height / 2 - innerHeight / 2
+    html.style.setProperty('--sn-dx', x + 'px')
+    html.style.setProperty('--sn-dy', y + 'px')
+  }
+  async function toggleNight(event) {
+    if (html.hasAttribute('data-sn-crossing') || html.hasAttribute('data-sn-gathering')) return
+    if (mode && event.shiftKey) return floatAway()
+    if (reduceMotion.matches || !document.startViewTransition || !window.mountStarFrame) return changeTheme()
+    const docking = mode
+    if (!docking) aimAtWhale()
+    html.dataset.snCrossing = docking ? 'dock' : 'open'
+    const crossing = document.startViewTransition(changeTheme)
+    try {
+      await crossing.finished
+      if (docking && !reduceMotion.matches) {
+        toggle.querySelector('svg')?.animate([
+          { transform: 'translateY(-2px) rotate(-10deg) scale(1.2)' },
+          { transform: 'translateY(1px) rotate(4deg) scale(.96)', offset: .58 },
+          { transform: 'none' },
+        ], { duration: 325, easing: 'ease-out' })
+      }
+    } finally {
+      html.removeAttribute('data-sn-crossing')
+      for (const key of ['--sn-dx', '--sn-dy']) html.style.removeProperty(key)
+    }
   }
   function changeTheme() {
     closeDrawer()
@@ -185,15 +212,13 @@
     releaseHover()
     mode = !mode
     toggle.ariaPressed = String(mode)
-    toggle.title = mode ? '切回原版外观' : '启用星夜外观'
-    toggle.ariaLabel = toggle.title
-    toggle.querySelector('span').textContent = toggle.title
     if (mode) return window.mountStarFrame ? attach() : loadSky()
     html.removeAttribute('data-star-night')
     html.removeAttribute('data-sn-loaded')
     painting?.destroy()
     painting = undefined
     host.removeAttribute('style')
+    seatToggle()
     window.starHitTest = () => true
   }
   const history = button(moon, 'history', '项目与历史会话', showProjects)
@@ -236,7 +261,7 @@
     setGallery(false)
     panelAction()?.click()
   })
-  button(rail, 'fold', '收起成星', async () => {
+  async function floatAway() {
     if (!painting || html.hasAttribute('data-sn-gathering')) return
     closeDrawer()
     // 慢设备的首帧可能晚于 100ms，按透明度实际结束时刻衔接收卷。
@@ -247,18 +272,19 @@
     await Promise.allSettled(fades.map(animation => animation.finished))
     painting?.fold()
     html.removeAttribute('data-sn-gathering')
-  })
+  }
   button(rail, 'replay', '重绘画卷', () => {
     closeDrawer()
     painting?.replay()
   })
-  button(rail, 'star', '切回原版外观', toggleNight)
-  const toggle = button(null, 'star', '切回原版外观', toggleNight)
+  const dock = button(rail, 'star', '收起星夜，回到原版', toggleNight)
+  dock.setAttribute('aria-description', '按住 Shift 单击可收成浮星')
+  const toggle = button(null, 'star', '展开星夜', toggleNight)
   toggle.id = 'sn-toggle'
   toggle.ariaPressed = 'true'
   toggle.title = toggle.ariaLabel
   const text = element('span')
-  text.textContent = toggle.title
+  text.textContent = '星夜'
   toggle.append(text)
 
   // 原画上的七个锚点按月牙新弧度重投影。金环只沿按钮中线行进。
@@ -435,8 +461,7 @@
   function sync() {
     frame = document.querySelector(frameSelector)
     if (!frame) return
-    const foot = frame.querySelector('[data-slot="sidebar.footer.action"]')?.parentElement
-    if (foot && !toggle.isConnected) foot.after(toggle)
+    seatToggle()
     const col = frame.querySelector('[class$="_centerCol"]')
     if (col) col.dataset.snCenter = ''
     syncPanel()
@@ -517,7 +542,12 @@
     const library = element('script')
     library.src = '/harness-depth/sky.js'
     library.onload = () => {
-      if (window.mountStarFrame) attach()
+      if (window.mountStarFrame) {
+        for (const item of [dock, toggle]) {
+          item.insertAdjacentHTML('afterbegin', window.mountStarFrame.mark)
+        }
+        attach()
+      }
       else fail('需要配套的 星夜画卷资源，请恢复文件后重试')
     }
     library.onerror = error => {

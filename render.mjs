@@ -19,6 +19,7 @@ export function renderSky() {
   return [
     ";(()=>{'use strict';",
     'const RIG=' + text('motion.json').trim() + ';',
+    'const whaleMark=' + JSON.stringify(readFileSync(new URL('./icon.svg', import.meta.url), 'utf8')) + ';',
     'const material=' + JSON.stringify(material) + ';',
     'const vertex=' + JSON.stringify(text('plane.glsl')) + ';',
     'const fragment=' + JSON.stringify(text('pigment.glsl')) + ';',

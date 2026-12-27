@@ -346,9 +346,8 @@ html[data-sn-writing]:not([data-sn-wheel],[data-sn-drawer]) #sn-moon:not(:hover,
 #sn-rail [data-icon-name="close"] { --sn-x: 1213; --sn-y: 126; }
 #sn-rail [data-icon-name="minimize"] { --sn-x: 1238; --sn-y: 185; }
 #sn-rail [data-icon-name="panel"] { --sn-x: 1237; --sn-y: 242; }
-#sn-rail [data-icon-name="fold"] { --sn-x: 1221; --sn-y: 304; }
-#sn-rail [data-icon-name="replay"] { --sn-x: 1200; --sn-y: 370; }
-#sn-rail [data-icon-name="star"] { --sn-x: 1185; --sn-y: 434; }
+#sn-rail [data-icon-name="replay"] { --sn-x: 1219; --sn-y: 311; }
+#sn-rail [data-icon-name="star"] { --sn-x: 1196; --sn-y: 381; }
 #sn-rail button svg {
   --sn-tool: round(nearest, clamp(16px, 1.46vw, 21px), var(--sn-pair));
   width: var(--sn-tool);
@@ -389,14 +388,49 @@ html[data-sn-writing]:not([data-sn-wheel],[data-sn-drawer]) #sn-moon:not(:hover,
   height: 32px;
   gap: 8px;
   font: inherit;
-  font-size: 13px;
-  padding: 0 10px;
-  border-radius: 9px;
+  font-size: 14px;
+  padding: 0 9px;
+  border-radius: 8px;
   margin: 4px 0;
   justify-content: flex-start;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
+  -webkit-app-region: no-drag;
 }
-#sn-toggle svg { width: 16px; height: 16px; }
+#sn-toggle[data-compact] {
+  position: fixed;
+  left: 12px;
+  bottom: 8px;
+  z-index: 11;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+#sn-toggle[data-compact]:has(svg) span { display: none; }
+#sn-toggle svg { width: 20px; height: 20px; }
+#sn-toggle[data-compact] svg { width: 18px; height: 18px; }
+#sn-rail [data-icon-name="star"] svg, body[data-ds-dark-theme] #sn-toggle svg {
+  --sn-whale: #dce8fa;
+  --sn-north: #f6cd7c;
+}
+#sn-rail [data-icon-name="star"] svg {
+  width: calc(var(--sn-tool) + 4px);
+  height: calc(var(--sn-tool) + 4px);
+}
+#sn-rail [data-icon-name="star"]::after {
+  content: attr(aria-label) "\A Shift + 单击 · 收成浮星";
+  white-space: pre;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#sn-rail, #sn-toggle) .sn-north {
+    transform-origin: 18.2px 6.9px;
+    transition: transform .36s ease-out;
+  }
+  :is(#sn-rail button, #sn-toggle):is(:hover,:focus-visible) .sn-north {
+    transform: translateY(-.35px) rotate(18deg) scale(1.12);
+  }
+}
 #sn-toggle[aria-pressed="true"] { display: none; }
 #sn-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 #sn-toggle:focus-visible, #sn-sail button:focus-visible, #sn-rail button:focus-visible {
@@ -406,34 +440,68 @@ html[data-sn-writing]:not([data-sn-wheel],[data-sn-drawer]) #sn-moon:not(:hover,
 /* 展开后由金环和选中项目表示焦点，避免悬浮说明盖住第一个项目。 */
 html[data-sn-wheel] #sn-sail button[data-icon-name="history"] { outline: none; }
 html[data-sn-wheel] #sn-sail button[data-icon-name="history"]::after { display: none; }
-/* 由点中的星芒向远端晕开，底层是已完成排版的新主题。 */
-@property --sn-sweep {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-@keyframes sn-unveil {
-  to { --sn-sweep: 118%; }
-}
-html[data-sn-crossing]::view-transition-group(root),
-html[data-sn-crossing]::view-transition-new(root) {
+/* 将透明的油彩层单独收进鲸尾。原生会话在下面直接排版，文字不跟着画卷缩小。 */
+html[data-sn-crossing][data-star-night] #sn-sky { view-transition-name: sn-tide; }
+html[data-sn-crossing][data-star-night] #sn-mist { view-transition-name: sn-fog; }
+html[data-sn-crossing][data-star-night] #root { view-transition-name: sn-chat; }
+html[data-sn-crossing][data-star-night] #sn-rail { view-transition-name: sn-tools; }
+html[data-sn-crossing]::view-transition-group(*) { animation: none; }
+html[data-sn-crossing]::view-transition-old(*),
+html[data-sn-crossing]::view-transition-new(*) {
   animation: none;
   mix-blend-mode: normal;
 }
-html[data-sn-crossing]::view-transition-old(root) {
+html[data-sn-crossing]::view-transition-group(sn-fog) { z-index: 1; }
+html[data-sn-crossing]::view-transition-group(sn-tide) { z-index: 2; }
+html[data-sn-crossing]::view-transition-group(sn-chat),
+html[data-sn-crossing]::view-transition-group(sn-tools) { z-index: 3; }
+html[data-sn-crossing="dock"]::view-transition-old(root) {
   z-index: 1;
-  mix-blend-mode: normal;
-  mask-image: radial-gradient(circle farthest-corner at var(--sn-origin), transparent calc(var(--sn-sweep) - 18%), black var(--sn-sweep));
-  animation: sn-unveil .74s cubic-bezier(.40,.08,.40,1) both;
+  animation: sn-out .43s ease-in-out both;
 }
+html[data-sn-crossing="open"]::view-transition-new(root) {
+  animation: sn-out .47s .13s ease-in-out reverse both;
+}
+html[data-sn-crossing]::view-transition-old(sn-fog) { animation: sn-out .52s ease-in-out both; }
+html[data-sn-crossing]::view-transition-new(sn-fog) { animation: sn-out .55s .1s ease-in-out reverse both; }
+html[data-sn-crossing]::view-transition-old(sn-chat),
+html[data-sn-crossing]::view-transition-old(sn-tools) { animation: sn-out .14s ease-out both; }
+html[data-sn-crossing]::view-transition-new(sn-chat),
+html[data-sn-crossing]::view-transition-new(sn-tools) { animation: sn-out .24s .44s ease-in reverse both; }
+/* 一条连续的弧线，收尾指向鲸尾；不逐段缓动，避免中途顿挫。 */
+@property --sn-dive {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+html[data-sn-crossing]::view-transition-old(sn-tide),
+html[data-sn-crossing]::view-transition-new(sn-tide) {
+  --t: var(--sn-dive);
+  --x: calc(var(--sn-dx) * var(--t) * (1.08 - .08 * var(--t)));
+  --y: calc(var(--sn-dy) * var(--t) * (.1 + .9 * var(--t)));
+  --k: calc(1 - .985 * var(--t));
+  transform: translate(var(--x),var(--y)) rotate(calc(-52deg * var(--t))) scale(var(--k),calc(var(--k) * (1 - .5 * var(--t))));
+  opacity: clamp(0, calc(10 - 10 * var(--t)), 1);
+  mask-image: linear-gradient(to right, transparent, black 3%, black 95%, transparent),
+              linear-gradient(transparent, black 7%, black 92%, transparent),
+              radial-gradient(ellipse 62% 61%, black 78%, transparent);
+  mask-composite: intersect;
+}
+html[data-sn-crossing]::view-transition-old(sn-tide) {
+  animation: sn-dive .7s cubic-bezier(.49,.01,.46,.97) both;
+}
+html[data-sn-crossing]::view-transition-new(sn-tide) {
+  animation: sn-dive .68s cubic-bezier(.47,.02,.49,1) reverse both;
+}
+@keyframes sn-out { to { opacity: 0; } }
+@keyframes sn-dive { to { --sn-dive: 1; } }
 #sn-rail button[data-icon-name="panel"][aria-expanded="true"] {
   color: var(--sn-warm);
   box-shadow: inset 0 0 0 1px #ffdf9290;
 }
 html:not([data-star-night]) #sn-rail button:not([data-icon-name="close"],[data-icon-name="minimize"]),
 html:not([data-star-night]) #sn-sky,
-html:not([data-sn-loaded]) :is(#sn-orbit,#sn-crescent,#sn-meridian),
-[data-sidebar-collapsed] #sn-toggle span { display: none; }
+html:not([data-sn-loaded]) :is(#sn-orbit,#sn-crescent,#sn-meridian) { display: none; }
 html:not([data-star-night]) #sn-rail {
   inset: 7px 84px auto auto;
   display: flex;
