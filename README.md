@@ -30,6 +30,12 @@ https://github.com/ChristosTJC/deepseek-harness-starry-night.git
 
 ![合奏版：展开历史列表时仍能阅读当前对话](preview/history.jpg)
 
-右侧的分栏按钮控制当前会话的右侧栏。还没有工作区时，先用它选文件夹，再点一次打开侧栏。点行星图标可把画卷收成一颗可拖动的星，单击星体展开。
+右侧的分栏按钮控制当前会话的右侧栏。还没有工作区时，先用它选文件夹，再点一次打开侧栏。
 
-这是第三方界面插件。会话、工作区、模型和文件选择器由 DeepSeek Harness 管理。插件沿用宿主窗口；收星发生在窗口内。预览使用演示会话，在 Windows 的 DeepSeek Harness 0.3.0-rc.4 Web 工作台录制。
+## 把窗口收成一颗星
+
+在 Windows 桌面版中，点右侧的行星图标，标题栏和画卷一起收起，桌面上只留一颗置顶的星。星星以外的区域可以正常点击。拖动星星能在原窗口范围内移动，单击星星或在窗口有焦点时按 Esc，可回到原来的会话。
+
+[窗口控制模块](window.mjs) 使用桌面宿主自带的 `koffi` 调用 Windows 窗口接口，只改变当前 Harness 窗口的可见区域和置顶状态。已在 Windows 11、DeepSeek Harness 0.4.0-rc.1 的普通窗口和最大化窗口中验证。Web 版只在网页内收起画卷。
+
+这是第三方界面插件。会话、工作区、模型和文件选择器由 DeepSeek Harness 管理。预览使用演示会话，在 Windows 的 DeepSeek Harness 0.3.0-rc.4 Web 工作台录制。

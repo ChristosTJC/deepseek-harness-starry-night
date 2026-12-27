@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { renderSky } from './render.mjs'
+import { registerStarWindow } from './window.mjs'
 
 export const name = 'harness-depth-star-theme'
 export const inject = ['webServer']
 
 export function apply(ctx) {
+  registerStarWindow(ctx)
   for (const [path, source] of [
     ['/harness-depth/theme.js', './theme.js'],
     ['/harness-depth/wheel.js', './wheel.js'],

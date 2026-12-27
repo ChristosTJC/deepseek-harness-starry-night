@@ -34,9 +34,58 @@ function mountStarFrame(host) {
   let ballX=innerWidth*.82,ballY=innerHeight*.23,drag,transition,folded=false,focus;
   let pin=[118,197],moonFade=1;
   const quiet=()=>reduce.matches;
+  const windowsApp=location.protocol==='dsh-app:' && html.dataset.platform==='win32';
+  let clipping,moveFrame=0;
+  function sendWindow(action){
+    return fetch('/harness-depth/window',{
+      method:'POST',
+      headers:{
+        'X-Star-Window':action,
+        'X-Star-Position':[ballX,ballY,innerWidth,innerHeight].join(',')
+      },
+      keepalive:action==='expand',
+      signal:action==='fold'?clipping.signal:undefined
+    }).then(response=>{
+      if(!response.ok)throw Error('星夜窗口请求失败：'+response.status);
+      return response;
+    });
+  }
+  // 保持连接直到用户展开。窗口控制不可用时立即回到会话，不留下蓝色空窗。
+  async function clipToStar(){
+    const connection=new AbortController();
+    clipping=connection;
+    try{
+      const response=await sendWindow('fold');
+      await response.body.pipeTo(new WritableStream());
+    }catch(error){
+      if(clipping===connection)console.warn(error);
+    }
+    if(clipping===connection)unfold();
+  }
+  function releaseWindow(){
+    window.setStarDesktopFolded?.(false);
+    if(!clipping)return;
+    const connection=clipping;
+    clipping=null;
+    cancelAnimationFrame(moveFrame);
+    moveFrame=0;
+    sendWindow('expand').catch(console.warn).finally(()=>connection.abort());
+  }
+  function moveWindow(){
+    moveFrame=0;
+    if(!clipping)return;
+    const connection=clipping;
+    sendWindow('move').catch(error=>{
+      if(clipping!==connection)return;
+      console.warn(error);
+      unfold();
+    });
+  }
+  if(windowsApp)window.addEventListener('pagehide',releaseWindow,opt);
   function placeBall(x,y){
-    ballX=pixel(clamp(x,42,innerWidth-42)); ballY=pixel(clamp(y,42,innerHeight-42));
+    ballX=pixel(clamp(x,42,innerWidth-42)); ballY=pixel(clamp(y,windowsApp?84:42,innerHeight-42));
     seed.style.left=ballX+'px';seed.style.top=ballY+'px';
+    if(clipping&&!moveFrame)moveFrame=requestAnimationFrame(moveWindow);
   }
   const pixel=value=>Math.round(value*devicePixelRatio)/devicePixelRatio;
   function sizeCanvas(canvas,width,height,scale){
@@ -93,7 +142,7 @@ function mountStarFrame(host) {
   }
   function unfold(){
     if(transition||!folded)return;
-    window.setStarDesktopFolded?.(false);
+    releaseWindow();
     transition={at:performance.now(),back:true};
     folded=false;
     host.style.visibility='';
@@ -131,7 +180,8 @@ function mountStarFrame(host) {
       } else {
         host.style.visibility='hidden';
         seed.focus({preventScroll:true});
-        window.setStarDesktopFolded?.(true);
+        if(windowsApp)clipToStar();
+        else window.setStarDesktopFolded?.(true);
       }
     }
   }
@@ -295,7 +345,7 @@ function mountStarFrame(host) {
     },opt);
   });
   return {ready,replay,fold,setTheme(name){shade=colors[name]||colors.blue;sky.tint(name)},destroy(){
-    if(folded)window.setStarDesktopFolded?.(false);
+    if(folded)releaseWindow();
     closed=true;cancelAnimationFrame(frameID);paint?.release();
     html.removeAttribute('data-star-folded');html.removeAttribute('data-star-replay');
     html.removeAttribute('data-sn-writing');
