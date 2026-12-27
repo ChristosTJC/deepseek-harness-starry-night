@@ -1,0 +1,80 @@
+/* 釉下星河。随原有月牙缩放，所有装饰均不参与命中。 */
+#lapis-enamel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  --lapis-depth: #020c34;
+  --lapis-surf: #328fff;
+  --lapis-frost: #c5f4ff;
+}
+html[data-sn-tint="violet"] #lapis-enamel {
+  --lapis-depth: #100924;
+  --lapis-surf: #9272ff;
+  --lapis-frost: #e9e1ff;
+}
+html[data-sn-tint="dim"] #lapis-enamel { opacity: .55; }
+#sn-crescent:not([hidden]) ~ #lapis-enamel #lapis-stone,
+html:not([data-sn-loaded]) #lapis-enamel { display: none; }
+
+#lapis-enamel .lapis-beam {
+  transform: translateY(var(--lapis-height, 103px));
+  transition: transform .46s cubic-bezier(.15,.75,.19,1);
+}
+
+#sn-moon #sn-meridian {
+  fill: url(#lapis-gold);
+  stroke: url(#lapis-thread);
+  stroke-width: .74;
+  opacity: .93;
+}
+#sn-moon #sn-orbit {
+  filter: drop-shadow(1px 3px 2px #00061999) saturate(1.12);
+  transition: translate .22s ease-out;
+}
+#sn-moon button {
+  --seat: clamp(13px, 17.1 * var(--map-unit), 23px);
+  background: radial-gradient(circle var(--seat),
+    #00092744 0%, #00092852 52%, #020a2d42 83%, #00163900 102%);
+}
+
+/* 金环只有一枚。其余图标沉入透明釉，只有靠近光源的一侧有一段反边。 */
+#sn-moon button::before {
+  background: conic-gradient(from -55deg,
+    #00041785, #00051857 18%, #05143b00 29%, #78beff34 40%,
+    #d6efff8c 48%, #3b8cff28 58%, #040d2d08 75%, #00041785);
+  mask-image: radial-gradient(circle var(--seat),
+    transparent 80%, #0005 90%, black 94%, #0004 97%, transparent 100%);
+}
+#sn-moon button > svg {
+  stroke: url(#lapis-silver);
+  filter: drop-shadow(0 1px .4px #010824) drop-shadow(0 1px 2px #000520c9);
+}
+#sn-moon button .sn-gilt { color: #ffd579; }
+#sn-moon button .sn-gilt:not([stroke="none"]) { stroke: currentColor; }
+
+#sn-moon button[data-lit] { background: transparent; }
+#sn-moon button[data-lit]::before {
+  --seat: max(11.7px, 19.2 * var(--map-unit));
+  background:
+    radial-gradient(ellipse calc(var(--seat) * .63) calc(var(--seat) * .31)
+      at calc(50% - var(--seat) * .23) calc(50% - var(--seat) * .69), #dcfaffb3, #7caeff00),
+    radial-gradient(circle var(--seat), #1630723b, #04133439 61%, #2874fa40 88%, #5bdeff61);
+  mask-image: radial-gradient(circle var(--seat), black 88%, transparent 100%);
+}
+#sn-moon button[data-lit] > svg {
+  stroke: currentColor;
+  filter: drop-shadow(0 1px .6px #041737) drop-shadow(0 0 2px #fff4bb40);
+}
+#sn-moon button[data-lit] .sn-gilt { color: #ffdf86; }
+@media (prefers-reduced-motion: no-preference) {
+  #sn-moon:has(button:active) #sn-orbit {
+    translate: 0 1.4px;
+    filter: drop-shadow(0 1px 1px #00061999);
+    transition-duration: .08s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lapis-enamel .lapis-beam { transform: translateY(103px); transition: none; }
+}

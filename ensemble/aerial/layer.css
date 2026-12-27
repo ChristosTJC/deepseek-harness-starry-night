@@ -1,0 +1,43 @@
+/* 月照群山。背光在画布下方，颜料与光晕都在文字、按钮、原生星屑之下。 */
+#sn-sky [data-painter] > .aerial-lights {
+  position: absolute;
+  left: -2.941176%;
+  top: -20.30303%;
+  width: 105.882353%;
+  height: 140.60606%;
+  pointer-events: none;
+  transition: opacity .55s;
+}
+#sn-sky [data-painter]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: calc(-1 * var(--rise, 0px) - 10%) -5%;
+  background:
+    radial-gradient(ellipse 9% 49% at 14% 47%, #2b5fce42, transparent),
+    radial-gradient(ellipse 34% 21% at 37% 21%, #397beb58, transparent),
+    radial-gradient(ellipse 38% 20% at 77% 76%, #15469668, transparent),
+    radial-gradient(ellipse 30% 16% at 71% 27%, #6a9dfc47, transparent),
+    radial-gradient(ellipse 59% 24% at 48% 76%, #0c2960aa, transparent);
+  transform: var(--star-pose);
+  transition: opacity .65s;
+}
+#sn-sky [data-painter] > .aerial-satin { mix-blend-mode: overlay; }
+#sn-sky [data-painter] > .aerial-light { mix-blend-mode: screen; }
+
+html:is([data-sn-wheel],[data-sn-drawer],[data-sn-writing]) #sn-sky [data-painter] > .aerial-lights {
+  opacity: .58;
+}
+html[data-sn-tint="dim"] #sn-sky [data-painter] > .aerial-lights,
+html[data-sn-tint="dim"] #sn-sky [data-painter]::before {
+  opacity: .26;
+}
+html:is([data-star-replay],[data-star-folded],[data-sn-gathering],:not([data-star-night][data-sn-loaded])) #sn-sky [data-painter] > .aerial-lights,
+html:is([data-star-replay],[data-star-folded],[data-sn-gathering],:not([data-star-night][data-sn-loaded])) #sn-sky [data-painter]::before {
+  opacity: 0;
+  transition-duration: .08s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sn-sky [data-painter] > .aerial-lights,
+  #sn-sky [data-painter]::before { transition: none; }
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="408" viewBox="0 0 102 102">
+  <defs>
+    <radialGradient id="shade">
+      <stop offset=".52" stop-color="#010413"/>
+      <stop offset=".69" stop-color="#01061b" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#010824" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="enamel" cx=".34" cy=".18" r=".9">
+      <stop stop-color="#426297"/>
+      <stop offset=".4" stop-color="#152c57"/>
+      <stop offset=".69" stop-color="#071633"/>
+      <stop offset=".9" stop-color="#0e3368"/>
+      <stop offset="1" stop-color="#457cb6"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".24" y1=".04" x2=".74" y2=".98">
+      <stop stop-color="#fffbe1"/><stop offset=".16" stop-color="#ffdc87"/>
+      <stop offset=".35" stop-color="#a5672a"/><stop offset=".49" stop-color="#fff5b9"/>
+      <stop offset=".68" stop-color="#f0bb60"/><stop offset=".77" stop-color="#995c1f"/>
+      <stop offset=".92" stop-color="#ffe99a"/><stop offset="1" stop-color="#fff7be"/>
+    </linearGradient>
+    <linearGradient id="lens" x1=".22" y1=".06" x2=".62" y2=".72">
+      <stop stop-color="#d4edff" stop-opacity=".72"/>
+      <stop offset=".55" stop-color="#6698d5" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#4887c7" stop-opacity="0"/>
+    </linearGradient>
+    <path id="point" d="m51 20 3.3 7L51 30l-3.3-3z"/>
+  </defs>
+  <ellipse cx="52" cy="55" rx="33" ry="35" fill="url(#shade)"/>
+  <use href="#point" fill="url(#gold)"/>
+  <use href="#point" fill="url(#gold)" transform="rotate(180 51 51)"/>
+  <path d="M52 26A25 25 0 0 1 75 48M75.8 54A25 25 0 0 1 54 76M48 76A25 25 0 0 1 26 53M26 47A25 25 0 0 1 47 26"
+    stroke="url(#gold)" fill="none" stroke-width="1.15"/>
+  <circle cx="51" cy="53" r="22.4" stroke="#381f12" stroke-width="1.5" fill="#a26329"/>
+  <circle cx="51" cy="51" r="22.3" fill="url(#gold)"/>
+  <circle cx="51" cy="51" r="19.85" fill="url(#enamel)" stroke="#55340d" stroke-width=".9"/>
+  <path d="M34 50A17 17 0 0 1 65 41Q52 39 34 54Z" fill="url(#lens)"/>
+  <path d="M34 45A18 18 0 0 1 53 33M66 62A18.6 18.6 0 0 1 43 68" stroke="#fff9cc" stroke-opacity=".72" stroke-width=".8" fill="none" stroke-linecap="round"/>
+  <path d="M28 51h-5m56 0h-5" stroke="#ffebad" stroke-width="1.2"/>
+  <path d="M67 26Q68 32 74 33Q68 34 67 40Q66 34 60 33Q66 32 67 26Z" fill="#fffacc"/>
+  <circle cx="32" cy="67" r="1.35" fill="#ffdf90"/>
+</svg>

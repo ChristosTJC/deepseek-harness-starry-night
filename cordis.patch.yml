@@ -1,0 +1,9 @@
+# 星夜主题：作为本地插件包安装后，在桌面端与 Web 端加载同一套页面注入。
+- insert:
+    - id: harness-depth-star-theme
+      name: '@local/star-night-theme'
+      inject: [webServer]
+    - id: star-night-ensemble
+      name: '@local/star-night-theme/ensemble'
+      inject: [webServer]
+      disabled: true

@@ -1,0 +1,14 @@
+/* 只做落笔时的光。画卷可裁掉边界，这一层不参与窗口命中或焦点。 */
+#sn-sky > canvas.sn-eclipse {
+  position: absolute;
+  pointer-events: none;
+  /* 原生会话底座是 sticky, z-index: 9。只画到首字前的空隙。 */
+  z-index: 10;
+}
+html:not([data-sn-loaded]) .sn-eclipse,
+html:is([data-star-folded],[data-star-replay],[data-sn-gallery],[data-sn-gathering]) .sn-eclipse {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sn-eclipse { display: none; }
+}

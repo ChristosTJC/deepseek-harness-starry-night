@@ -1,0 +1,125 @@
+/* 循月。扇轮仍由原生布局定位；油画留在半透明釉层下，字与边线保持清晰。 */
+#sn-wheel {
+  --sn-drift: .4s cubic-bezier(.22,.79,.25,1);
+  --folio-hair: max(var(--sn-pixel), .7px);
+  --folio-glass: linear-gradient(138deg, #2849788a, #11244a33 62%, #14326a48),
+                  linear-gradient(104deg, #0d2143e2, #081632e4 58%, #081737e5);
+  --folio-rim: linear-gradient(114deg, #bcd7ffab, #99c9ff46 41%, #8ab7f021 78%, #abcff451);
+}
+#folio-arc {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  width: auto;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s;
+}
+html[data-sn-wheel] #folio-arc { opacity: 1; transition-duration: .28s; }
+#folio-arc .folio-index {
+  transform: rotate(.4rad);
+  transition: transform 0s .15s;
+}
+html[data-sn-wheel] #folio-arc .folio-index {
+  transform: rotate(var(--folio-angle, .4rad));
+  transition: transform .32s cubic-bezier(.23,.83,.24,1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-sn-wheel] #folio-arc .folio-wire {
+    stroke-dasharray: 1;
+    animation: folio-trace .37s cubic-bezier(.26,.79,.22,1);
+  }
+  @keyframes folio-trace { from { stroke-dashoffset: 1; } }
+}
+#sn-wheel[data-scrolling] #folio-arc .folio-index { transition-duration: .12s; }
+@media (max-width: 879px) {
+  #folio-arc { display: none; }
+}
+
+/* 圆缘取冷光，当前项的亮面只落在靠近月牙的半侧。 */
+#sn-wheel .sn-projects button[aria-expanded="false"],
+#sn-wheel .sn-sessions,
+#sn-wheel .sn-manage {
+  background: var(--folio-glass);
+  box-shadow: inset 0 1px #dae9ff21, 0 4px 9px #030c2361, 0 1px 2px #01081b6b;
+}
+#sn-wheel .sn-projects button::before,
+#sn-wheel .sn-sessions::before,
+#sn-wheel .sn-manage::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  padding: var(--folio-hair);
+  border-radius: inherit;
+  corner-shape: round;
+  background: var(--folio-rim);
+  mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+#sn-wheel .sn-projects button[aria-expanded="true"]::before { opacity: 0; }
+#sn-wheel .sn-projects button[aria-expanded="false"] .sn-expand { color: #c5dcffcc; }
+#sn-wheel .sn-projects button[aria-expanded="false"]:hover {
+  color: #fff7e5;
+  box-shadow: inset 0 1px #cae6ff70, inset 0 0 0 2.8em #95bfff19, 0 4px 10px #01081c77;
+}
+#sn-wheel .sn-projects button[aria-expanded="false"][data-sn-current] {
+  --folio-rim: linear-gradient(114deg,#fff3c2 0%,#efc16e 28%,#b29c7377 68%,#f1d49d9c);
+  color: #ffe6a7;
+  background: radial-gradient(ellipse 86% 150% at 0 4%, #e1ae5e4c, transparent 84%), var(--folio-glass);
+}
+#sn-wheel .sn-projects button[aria-expanded="false"]:is(:hover,[data-sn-current]) .sn-expand {
+  color: currentColor;
+}
+#sn-wheel .sn-projects button[aria-expanded="false"]:active {
+  box-shadow: inset 0 0 0 2.8em #040d2d57;
+}
+#sn-wheel .sn-projects button[aria-expanded="true"] {
+  color: #ffe5a6;
+  text-shadow: 0 1px 1px #080f25;
+}
+
+/* 标题与新建区用一层连续的釉面；滚动只经过下面的等距四行。 */
+#sn-wheel .sn-sessions {
+  --folio-rim: linear-gradient(145deg, #ffe9a7ba, #9bc7ff75 28%, #789ccb44 66%, #b0d2fe77);
+  background: radial-gradient(120% 48% at 0 0, #486b9e75, transparent 93%),
+              linear-gradient(162deg, #11294aea, #091b3def 44%, #06132dec);
+}
+#sn-wheel .sn-action button {
+  color: #e2eeff;
+  background: linear-gradient(100deg,#aaccff21,#aac6ff0d);
+}
+#sn-wheel .sn-action::after {
+  left: .35em;
+  right: .35em;
+  height: var(--folio-hair);
+  background: linear-gradient(90deg,#abcaff09,#aacaee40 25%,#aacaee34 76%,#acc8ff08);
+}
+#sn-wheel .sn-log button i {
+  width: .29em;
+  height: .29em;
+  background: #b2d3ff;
+  opacity: .73;
+}
+#sn-wheel .sn-sessions button:hover {
+  color: #fff8e7;
+  background-color: #a2caff1d;
+}
+#sn-wheel .sn-sessions button[data-sn-current] {
+  color: #ffe6a7;
+  background: linear-gradient(95deg, #f0ba5c29, #fbd79511);
+}
+#sn-wheel .sn-log button[data-sn-current] i {
+  background: #ffe59f;
+  border-radius: 0;
+  box-shadow: none;
+  transform: rotate(45deg);
+}
+#sn-wheel .sn-track { background: #9ac6ff1e; }
+#sn-wheel .sn-track i { background: #bedaffae; transition: background-color .14s; }
+#sn-wheel[data-scrolling] .sn-track i { background: #ffdfa4d9; }
+#sn-wheel .sn-manage {
+  color: #dae8ff;
+  backdrop-filter: none;
+}
+#sn-wheel .sn-manage:hover { color: var(--sn-warm); }

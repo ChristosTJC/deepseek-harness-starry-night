@@ -1,0 +1,223 @@
+/* 《星笺 · 留光》——借画边的一缕金，标记落笔的位置。 */
+html[data-star-night] [data-slot="main.conversation"] {
+  --vellum-ui: var(--dsh-font-family-text, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI"), var(--dsh-font-family-text-default);
+  --vellum-paper: color-mix(in srgb, var(--sn-cloud) 22%, #fff);
+  --vellum-mist: color-mix(in srgb, var(--sn-cloud) 52%, #bbbfc9);
+  --vellum-foil: color-mix(in srgb, var(--sn-light) 40%, var(--sn-warm));
+}
+
+/* 主页留给原画。标题和两枚选择器各自收成一组，避开最亮的笔触。 */
+html[data-star-night] [data-content-phase="hero"] [class$="_titleGroup"] > span:first-child {
+  letter-spacing: .105em;
+  color: #fff5d8;
+  text-shadow: 0 2px 6px #000920, 0 0 18px #ffe19520;
+}
+html[data-star-night] [data-content-phase="hero"] [class$="_fishHitbox"] {
+  filter: drop-shadow(0 1px 2px #030d25) drop-shadow(0 0 9px #ffce6a38);
+}
+html[data-star-night] [data-content-phase="hero"] [class$="_previewBadge"] {
+  font-family: var(--vellum-ui);
+  background: #09193791;
+  color: var(--vellum-foil);
+  box-shadow: inset 0 0 0 1px #ffde8b50;
+}
+@media (min-width: 880px) {
+  html[data-star-night] [data-content-phase="hero"] [class$="_heroWorkspaceRow"] {
+    padding-inline-start: 24px;
+    gap: 6px;
+  }
+}
+html[data-star-night] [class$="_heroWorkspaceRow"] button {
+  font-family: var(--vellum-ui);
+  font-weight: 430;
+  color: var(--vellum-paper);
+  background: linear-gradient(145deg, #243f67aa, #0a1830bd);
+  box-shadow: inset 0 0 0 1px #a7d2ff42, inset 0 1px #fffced2b, 0 3px 8px #03071655;
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+}
+html[data-star-night] [class$="_heroWorkspaceRow"] button:is(:hover,[aria-expanded="true"],:focus-visible) {
+  color: var(--sn-light);
+  background: color-mix(in srgb, var(--sn-wash) 88%, transparent);
+  box-shadow: inset 0 0 0 1px #ffe49d78, 0 2px 8px #03071655;
+}
+
+/* 正文和提示分级。保留原生列宽、字号缩放、代码换行以及工具栏的点击面积。 */
+html[data-star-night] [data-phase="active"] [data-slot="conversation.header"] header {
+  border-image: linear-gradient(90deg, transparent, #aacbff42 8%, #aacbff1d 64%, #aacbff38 90%, transparent) 1;
+}
+html[data-star-night] [data-slot="conversation.header"] [class$="_crumbCurrent"] {
+  font-family: var(--vellum-ui);
+  letter-spacing: .025em;
+  color: var(--sn-light);
+}
+html[data-star-night] [data-chat-group-part="response"] [class$="_markdown"] {
+  --dsl-markdown-paragraph-gap: 12px;
+  font-family: var(--vellum-ui);
+  color: var(--vellum-paper);
+  text-shadow: 0 1px 2px #030a20;
+}
+html[data-star-night] [data-chat-group-part="response"] [class$="_markdown"] > p {
+  margin-block: var(--dsl-markdown-paragraph-gap);
+  line-break: strict;
+}
+html[data-star-night] [data-chat-group-part="response"] [class$="_markdown"] :is(h1,h2,h3,h4,strong) {
+  font-family: var(--vellum-ui);
+}
+html[data-star-night] [data-content-phase="active"] [data-chat-flow] strong {
+  color: var(--vellum-foil);
+}
+html[data-star-night] [data-chat-flow] [data-message-bubble] {
+  font-family: var(--vellum-ui);
+  color: #f8f9ff;
+  background:
+    radial-gradient(ellipse at 95% 0%, #6aa7ff24, transparent 70%),
+    linear-gradient(105deg, color-mix(in srgb, var(--sn-wash) 86%, transparent), var(--sn-lake));
+  box-shadow: inset 0 1px #c5e3ff33, inset 0 0 0 1px #a8d2ff17, 0 3px 10px #00091c30;
+  border-radius: 19px 19px 6px 19px;
+}
+html[data-star-night] [data-chat-flow] [data-turn-process] {
+  border-color: transparent;
+  color: var(--vellum-mist);
+  font-family: var(--vellum-ui);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-variant-numeric: tabular-nums;
+}
+html[data-star-night] [data-chat-flow] [data-turn-process]::after {
+  content: "";
+  height: 1px;
+  flex: 1 1 0;
+  margin-inline-start: 12px;
+  background: linear-gradient(90deg, #bed9ff4d, #9cbfff14 30%, transparent 76%);
+  pointer-events: none;
+}
+html[data-star-night] [data-chat-flow] [data-turn-process]:enabled:is(:hover,:focus-visible) {
+  color: var(--sn-light);
+}
+html[data-star-night] [data-chat-flow] :is([data-clock],[data-turn-tail],[data-code-block-banner]) button:enabled:is(:hover,:focus-visible) {
+  color: var(--vellum-foil);
+}
+html[data-star-night] [data-chat-flow] .md-code-block {
+  text-shadow: none;
+  background: color-mix(in srgb, var(--sn-ink) 76%, var(--sn-night));
+  box-shadow: inset 0 0 0 1px #a6ceff29;
+}
+html[data-star-night] [data-chat-flow] [data-code-block-banner] {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--sn-lake) 80%, var(--sn-night)), var(--sn-night));
+  box-shadow: inset 0 1px #bbd9ff1f, inset 0 -1px #bbd9ff10;
+  padding-block: 5px;
+}
+html[data-star-night] [data-code-block-banner] [class$="_language"] {
+  font-size: 12px;
+  color: var(--sn-cloud);
+}
+html[data-star-night] [data-chat-flow] .md-code-block pre {
+  padding-block: 10px 14px;
+  font-size: calc(var(--dsh-code-font-size, 11px) + 2px);
+  line-height: calc(21px + var(--dsh-code-font-delta, 0px));
+}
+html[data-star-night] :is([data-chat-flow],[data-composer-input])::selection,
+html[data-star-night] :is([data-chat-flow],[data-composer-input]) ::selection {
+  color: #fff;
+  background: #476db8cc;
+  text-shadow: none;
+}
+
+/* 把磨砂放在底片上，原生浮层仍可以单独模糊背后的对话。 */
+html[data-star-night] [data-composer-seat] [data-composer-card] {
+  --vellum-light: 24px;
+  isolation: isolate;
+  font-family: var(--vellum-ui);
+  background: none;
+  box-shadow: 0 12px 25px -8px #010619ad, inset 0 0 0 1px #95bcff70;
+}
+html[data-star-night] [data-composer-seat] [data-composer-card]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  backdrop-filter: blur(8px) saturate(130%);
+  background:
+    radial-gradient(ellipse 42% 135% at 0 0, #75baff28, transparent),
+    radial-gradient(ellipse 25% 130% at 100% 120%, #75a3fd28, transparent),
+    linear-gradient(156deg, color-mix(in srgb, var(--sn-night) 69%, transparent), color-mix(in srgb, var(--sn-ink) 77%, transparent) 78%);
+  box-shadow: inset 0 1px #e5f4ff48, inset 0 0 0 1px #9dc8ff40, inset 0 0 20px #90c4ff0b;
+  pointer-events: none;
+}
+html[data-star-night] [data-composer-seat] [data-composer-card]::after {
+  content: "";
+  width: 46px;
+  height: 24px;
+  position: absolute;
+  pointer-events: none;
+  top: .5px;
+  left: var(--vellum-light);
+  translate: -50% -50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff7d8' d='M8 0Q9 7 16 8Q9 9 8 16Q7 9 0 8Q7 7 8 0Z'/%3E%3C/svg%3E") center/13px 13px no-repeat,
+    radial-gradient(ellipse 22px 1px, #fff4b8, transparent),
+    radial-gradient(closest-side, #ffd67085, #ffbc4d22 50%, transparent);
+  opacity: 0;
+}
+html[data-star-night] [data-composer-seat] [data-composer-card]:focus-within {
+  box-shadow: 0 12px 28px -6px #010619cd, 0 0 20px #7aa9ff24;
+}
+html[data-star-night] [data-composer-seat] [data-composer-card]:focus-within::before {
+  box-shadow: inset 0 1px #ffeab75c, inset 0 0 0 1px #ffde968a, inset 0 1px 20px #b5d1ff10;
+}
+html[data-star-night] [data-composer-seat] [data-composer-card]:has([data-composer-input]:focus)::after {
+  opacity: 1;
+}
+/* 在合奏版，飞星落下之后，输入框上沿才接过星光。 */
+html[data-star-night]:has(#sn-sky > .sn-eclipse) [data-composer-seat] [data-composer-card]::after {
+  opacity: 0;
+  transition: none;
+}
+html[data-star-night] [data-composer-card] [data-composer-input] {
+  color: #f6f8ff;
+  font-family: var(--vellum-ui);
+  caret-color: #ffe094;
+  text-shadow: 0 1px 2px #06102a;
+}
+html[data-star-night] [data-composer-card] [data-composer-placeholder] {
+  color: #c9daef;
+  text-shadow: 0 1px 2px #06102a;
+}
+html[data-star-night] [data-composer-card] [data-composer-placeholder] ::highlight(vellum-keys) {
+  color: var(--vellum-foil);
+  text-shadow: 0 0 7px #ffc0545e;
+}
+html[data-star-night] [data-composer-card] [class$="_row"] button {
+  font-family: var(--vellum-ui);
+  font-weight: 420;
+}
+html[data-star-night] [data-composer-card] [class$="_row"] button[class$="_add"] {
+  color: var(--sn-cloud);
+  background: #9cc2ff18;
+  box-shadow: inset 0 0 0 1px #bad5ff33;
+}
+html[data-star-night] [data-composer-card] [class$="_row"] button:not([class$="_primary"]):enabled:is(:hover,:focus-visible,[aria-expanded="true"]) {
+  color: var(--sn-light);
+  background: #abcdff21;
+}
+html[data-star-night] [data-composer-card] button[class$="_primary"]:enabled {
+  color: #15233f;
+  background: radial-gradient(circle at 43% 25%, #fff6ce 4%, #ffe093 58%, #eab459 98%);
+  box-shadow: inset 0 1px #fffce1c9, inset 0 -2px 3px #c585335e, 0 0 14px #f9c46c4f;
+}
+html[data-star-night] [data-composer-card] button[class$="_primary"]:enabled:is(:hover,:focus-visible) {
+  box-shadow: inset 0 1px #fffce1c9, 0 0 0 2px var(--sn-ink), 0 0 0 3px #f9d596aa, 0 0 18px #ffc55564;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-star-night] [data-composer-seat] [data-composer-card]::before {
+    transition: box-shadow .22s;
+  }
+  html[data-star-night] [data-composer-seat] [data-composer-card]::after {
+    left: var(--vellum-glint, var(--vellum-light));
+    transition: left .19s cubic-bezier(.2,.72,.28,1), opacity .18s;
+  }
+  html[data-star-night] :is([data-composer-card],[class$="_heroWorkspaceRow"]) button {
+    transition: box-shadow .2s, color .16s, background-color .16s;
+  }
+}

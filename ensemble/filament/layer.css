@@ -1,0 +1,188 @@
+/* 星过留金。原画负责形，光只在笔锋经过的地方显出来。 */
+html[data-star-night] {
+  --fl-ink: linear-gradient(100deg, #091b3cdd, #0c2143f5 27%, #081936f5 71%, #071a36bb);
+  --fl-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 52' preserveAspectRatio='none'%3E%3Cpath d='M2 19 Q15 8 65 8 L35 7 Q62 4 144 4 L121 2 Q155 1 203 5 L189 6 L216 9 L208 11 Q217 14 219 23 L216 20 L218 31 L214 29 Q217 37 201 41 L211 41 Q196 47 159 47 L167 49 C145 51 111 46 53 49 L59 47 Q15 47 6 42 L18 42 Q4 39 1 31 L5 33 Q0 27 6 19 Z M28 8 Q92 2 11 12 Z M108 50 Q165 49 207 44 Q183 50 108 50 Z M15 44 L46 49 L24 47 Z'/%3E%3C/svg%3E");
+  --fl-line: linear-gradient(94deg, #ecac5100, #f6cc76 11%, #fff8c0 28%, #ecb956c2 64%, #ecac5100 94%);
+}
+#sn-moon[data-filament] #sn-orbit {
+  /* 只有金环的绘制位置改用弧长插值，触点和选中态保留在原生控件上。 */
+  left: var(--fl-x) !important;
+  top: var(--fl-y) !important;
+  transform: translate(-50%, -50%) scale(var(--fl-scale));
+}
+#sn-moon #sn-meridian { opacity: .68; }
+#sn-moon button svg, html[data-star-night] #sn-rail button svg {
+  filter: drop-shadow(0 1px 1px #030b23) drop-shadow(0 0 3px #000921);
+}
+html[data-star-night] #sn-moon button:is(:hover,:focus-visible) svg {
+  filter: drop-shadow(0 1px 1px #060f29) drop-shadow(0 0 4px #ffd37f63);
+}
+html[data-star-night] #sn-moon button:is(:hover,:focus-visible) .sn-gilt { color: #ffe596; }
+
+/* 右栏的蓝色退到图标背后，不另压一排圆形珠座。 */
+html[data-star-night] #sn-rail button {
+  color: #f6f6ff;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+}
+html[data-star-night] #sn-rail button::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: -21% -25%;
+  background: radial-gradient(ellipse, #021431e3 3%, #03132c9c 31%, #06153600 66%);
+  transform: rotate(-32deg) scaleY(.78);
+}
+html[data-star-night] #sn-rail button:is(:hover,:focus-visible) {
+  color: #ffebaf;
+  background: none;
+  box-shadow: none;
+}
+html[data-star-night] #sn-rail button:is(:hover,:focus-visible) svg {
+  filter: drop-shadow(0 1px 1px #020821) drop-shadow(0 0 5px #ffd36d91);
+}
+@media (min-width: 881px) {
+  html[data-star-night] :is(#sn-moon,#sn-rail) button::after {
+    background: var(--fl-line) left 9px bottom 7px / calc(100% - 18px) 1px no-repeat, var(--fl-ink);
+    mask: var(--fl-brush) center / 100% 100%;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: "STZhongsong", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+    font-size: clamp(14px, 1.04vw, 17px);
+    letter-spacing: .07em;
+    text-shadow: 0 1px 2px #050e28;
+    color: #fff2ce;
+    line-height: 1.45;
+    padding: .62em 1.25em .74em;
+    transition: opacity .13s ease, visibility .13s;
+  }
+  html[data-star-night] #sn-moon button::after { left: calc(50% + 27 * var(--map-unit)); }
+  html[data-star-night] #sn-rail button::after { right: calc(50% + 14 * var(--map-unit)); }
+  html[data-star-night] :is(#sn-moon,#sn-rail) button:is(:hover,:focus-visible)::after { transition-delay: .16s; }
+
+  /* 独立稿用鎏金笔触；合奏交由「循月」绘制规则的历史面板。 */
+  html[data-star-night] #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button[aria-expanded="false"] {
+    background: none;
+    box-shadow: none;
+    isolation: isolate;
+    letter-spacing: .025em;
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button[aria-expanded="false"]::before {
+    content: "";
+    position: absolute;
+    inset: 0 -.14em;
+    pointer-events: none;
+    z-index: -1;
+    background: var(--fl-ink);
+    mask: var(--fl-brush) center / 100% 100%;
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button:nth-child(3n)::before { transform: rotate(-.8deg); }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button:nth-child(3n+1)::before { transform: scaleY(-1); }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button[aria-expanded="false"]:is([data-sn-current],:hover)::before {
+    background: radial-gradient(ellipse 100% 85% at 0% 66%, #b777335e, transparent 90%), var(--fl-ink);
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button[aria-expanded="false"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 6% 17% 4%;
+    height: 1px;
+    pointer-events: none;
+    background: var(--fl-line);
+    opacity: 0;
+    transform: scaleX(.1);
+    transform-origin: left;
+    transition: transform .33s cubic-bezier(.18,.64,.3,1), opacity .22s;
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button[aria-expanded="false"]:is([data-sn-current],:hover)::after {
+    opacity: 1;
+    transform: none;
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-sessions {
+    background: radial-gradient(ellipse 98% 43% at 5% 0%, #5373ab80, #30477300),
+      linear-gradient(149deg, #142b56fa, #071b3bfa 62%, #061430f2);
+    box-shadow: inset 0 0 0 1px #b1cfff38, inset 0 1px #ffe4a77e, 0 8px 18px #010a23a3;
+    border-radius: calc(var(--sn-heading) * .36);
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-log button i {
+    width: .5em;
+    height: .5em;
+    border-radius: 0;
+    clip-path: polygon(50% 0, 65% 34%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-log button:hover i {
+    background: #dff3ff;
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-log button[data-sn-current] i {
+    background: #ffe096;
+    transform: scale(1.45);
+    opacity: 1;
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-log button:hover:not([data-sn-current]) {
+    background: linear-gradient(94deg, #9ccfff25, #93baff15 68%, transparent);
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-sessions button[data-sn-current] {
+    background: linear-gradient(94deg, #dfb35632, #deaf5314 78%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-star-night] :is(#sn-moon,#sn-rail) button svg {
+    transition: color .17s ease-out, scale .25s ease-out, translate .16s ease-out;
+  }
+  html[data-star-night] :is(#sn-moon,#sn-rail) button:active svg { scale: .9; translate: 0 1px; }
+  #sn-moon button[data-icon-name="plugin"]:is(:hover,:focus-visible) svg {
+    animation: fl-turn .59s cubic-bezier(.23,.67,.28,1);
+  }
+  #sn-moon button[data-icon-name="clock"]:is(:hover,:focus-visible) .sn-gilt {
+    animation: fl-scribe .35s ease-out both;
+  }
+  #sn-moon button[data-icon-name="eye"]:is(:hover,:focus-visible) .sn-gilt,
+  #sn-moon button[data-icon-name="new"]:is(:hover,:focus-visible) .sn-gilt {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fl-twinkle .53s ease-out;
+  }
+  #sn-moon button[data-icon-name="palette"]:is(:hover,:focus-visible) circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fl-twinkle .4s ease-out;
+  }
+  #sn-moon button[data-icon-name="palette"] circle:nth-child(2) { animation-delay: .07s; }
+  #sn-moon button[data-icon-name="palette"] circle:nth-child(3) { animation-delay: .14s; }
+  html[data-star-night] #sn-rail button:is(:hover,:focus-visible) svg { scale: 1.1; }
+  #sn-rail button[data-icon-name="replay"]:is(:hover,:focus-visible) svg,
+  #sn-rail button[data-icon-name="fold"]:is(:hover,:focus-visible) svg {
+    animation: fl-turn .56s cubic-bezier(.23,.67,.28,1);
+  }
+  #sn-wheel:where(:not(:has(#folio-arc))) .sn-log button i { transition: transform .21s, opacity .2s; }
+}
+@media (min-width: 881px) and (prefers-reduced-motion: no-preference) {
+  html[data-star-night] :is(#sn-moon,#sn-rail) button:is(:hover,:focus-visible)::after {
+    animation: fl-write .345s cubic-bezier(.23,.68,.27,1) .16s both;
+  }
+  html[data-star-night] #sn-rail button::after { --fl-start: inset(0 0 0 98%); }
+  html[data-sn-wheel] #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button[aria-expanded="false"]::before {
+    animation: fl-write .42s cubic-bezier(.18,.7,.36,1) both;
+  }
+  html[data-sn-wheel] #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button:nth-child(2)::before { animation-delay: 26ms; }
+  html[data-sn-wheel] #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button:nth-child(3)::before { animation-delay: 44ms; }
+  html[data-sn-wheel] #sn-wheel:where(:not(:has(#folio-arc))) .sn-projects button:nth-child(n+4)::before { animation-delay: 65ms; }
+}
+@keyframes fl-turn { from { rotate: -84deg; } }
+@keyframes fl-write {
+  from { clip-path: var(--fl-start, inset(0 98% 0 0)); }
+  to { clip-path: inset(0); }
+}
+@keyframes fl-scribe {
+  from { stroke-dasharray: 0 12; }
+  to { stroke-dasharray: 12 12; }
+}
+@keyframes fl-twinkle {
+  0% { scale: .58; }
+  52% { scale: 1.34; }
+  100% { scale: 1; }
+}
