@@ -3,7 +3,6 @@
   const html = document.documentElement
   const desktop = window.starDesktop === true || html.hasAttribute('data-star-desktop')
   if (desktop) html.setAttribute('data-star-desktop', '')
-  html.setAttribute('data-star-night', '')
 
   function element(tag, id) {
     const item = document.createElement(tag)
@@ -185,19 +184,16 @@
     setGallery(false)
     releaseHover()
     mode = !mode
-    html.toggleAttribute('data-star-night', mode)
     toggle.ariaPressed = String(mode)
     toggle.title = mode ? '切回原版外观' : '启用星夜外观'
     toggle.ariaLabel = toggle.title
     toggle.querySelector('span').textContent = toggle.title
-    if (mode) {
-      attach()
-      return painting?.ready
-    }
+    if (mode) return window.mountStarFrame ? attach() : loadSky()
+    html.removeAttribute('data-star-night')
+    html.removeAttribute('data-sn-loaded')
     painting?.destroy()
     painting = undefined
     host.removeAttribute('style')
-    html.removeAttribute('data-sn-loaded')
     window.starHitTest = () => true
   }
   const history = button(moon, 'history', '项目与历史会话', showProjects)
@@ -415,21 +411,26 @@
     if (mode) changeTheme()
     toggle.title = message
   }
-  function attach() {
-    if (!mode || !window.mountStarFrame || !frame || painting) return
-    inlay()
-    icons.forEach(place)
-    place(orbit, orbitIndex)
-    crescent.src = window.mountStarFrame.sail
-    orbit.src = window.mountStarFrame.orbit
-    painting = window.mountStarFrame(host)
-    shade()
-    const next = painting
-    next.ready.then(() => {
-      if (painting === next) html.setAttribute('data-sn-loaded', '')
-    }).catch(error => {
+  async function attach() {
+    if (!mode || painting || !window.mountStarFrame || !frame?.querySelector('[data-sn-center]')) return
+    // 画卷和月牙都准备好后才收窄原生布局。加载期间和失败时保留完整的工作台。
+    let next
+    try {
+      inlay()
+      icons.forEach(place)
+      place(orbit, orbitIndex)
+      crescent.src = window.mountStarFrame.sail
+      orbit.src = window.mountStarFrame.orbit
+      next = window.mountStarFrame(host)
+      painting = next
+      shade()
+      await Promise.all([next.ready, crescent.decode(), orbit.decode()])
+      if (painting !== next) return
+      html.setAttribute('data-star-night', '')
+      html.setAttribute('data-sn-loaded', '')
+    } catch (error) {
       if (painting === next) fail('星夜画卷未载入，请检查图形加速并刷新', error)
-    })
+    }
   }
   function sync() {
     frame = document.querySelector(frameSelector)
@@ -454,9 +455,24 @@
     attach()
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const root = document.getElementById('root')
-    if (!root) return
+  function start() {
+    if (!document.getElementById('root') || !window.createStarWheel) return
+    // 桌面端通过启动消息异步插入样式；样式缺失时不能把无样式的工具栏插进原版页面。
+    for (const file of ['theme.css', 'wheel.css']) {
+      const link = document.querySelector('link[rel="stylesheet"][href="/harness-depth/' + file + '"]')
+      if (!link) return
+      if (!link.sheet) {
+        link.addEventListener('load', start, { once: true })
+        return
+      }
+      // Chromium 在请求失败时也可能保留一个不可读的 sheet。
+      try {
+        if (!link.sheet.cssRules.length) return
+      } catch (error) {
+        console.error('星夜样式未能加载：' + file, error)
+        return
+      }
+    }
     document.body.prepend(host, rail)
     wheel = window.createStarWheel({ history, closeDrawer, manageProjects, reduceMotion })
 
@@ -494,13 +510,24 @@
       attributeFilter: ['data-global-panel', 'data-sidebar-collapsed', 'data-sidebar-drawer', 'data-rightbar-collapsed', 'data-sidebar-right-open'],
     })
     sync()
+    loadSky()
+  }
+
+  function loadSky() {
     const library = element('script')
     library.src = '/harness-depth/sky.js'
     library.onload = () => {
       if (window.mountStarFrame) attach()
-      else fail('需要配套的 星夜画卷资源，请恢复文件后刷新')
+      else fail('需要配套的 星夜画卷资源，请恢复文件后重试')
     }
-    library.onerror = error => fail('星夜画卷未载入，请检查 星夜画卷资源 并刷新', error)
+    library.onerror = error => {
+      library.remove()
+      fail('星夜画卷未载入，点击重试', error)
+    }
     document.head.append(library)
-  }, { once: true })
+  }
+
+  // Web 版在解析 HTML 时执行，官方桌面端的脚本可能在 DOMContentLoaded 之后才到达。
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
+  else start()
 })()

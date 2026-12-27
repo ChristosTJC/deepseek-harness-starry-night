@@ -205,7 +205,7 @@ function mountStarFrame(host) {
     if(transition)projectFold(now);
     if(folded)return;
     frameID=requestAnimationFrame(animate);
-    if(document.hidden||!wrap.offsetWidth)return;
+    if(previous&&(document.hidden||!wrap.offsetWidth))return;
     const f=174+Math.max(0,now-start)*.03;
     if(previous && now-previous<(f<284||transition||Math.abs(aimX-tiltX)+Math.abs(aimY-tiltY)>.03?13:31))return;
     // 首次移动或切回窗口后不追赶停顿的时间，避免整片高光在一帧内跃过卷边。
@@ -255,7 +255,7 @@ function mountStarFrame(host) {
     moonFade=lerp(moonFade,dimMoon?.59:1,blend*(dimMoon?.61:1));
     state.lunarPose[3]=reveal*moonFade;
     const welcome=!!document.querySelector('[data-content-phase="hero"]');
-    const full=!welcome || !!document.querySelector('[data-global-panel], [data-shortcut-modal="settings"]');
+    const full=!welcome || !!document.querySelector('[data-global-panel], [data-shortcut-modal="settings"], [data-sidebar-right-open]');
     state.veil=lerp(state.veil,open?0:(!full&&innerWidth>=980?.35:1),blend);
     const expansion=f<262?0:full?1:open?.97:.91;
     state.swell=lerp(state.swell,map.height*expansion,blend);
@@ -282,7 +282,8 @@ function mountStarFrame(host) {
     wrap.dataset.painter=paint.backend;
     state.swell=map.height*.91;
     baseTime=performance.now();start=baseTime-4000;
-    frameID=requestAnimationFrame(animate);
+    // 首帧也属于加载过程。此时原版仍可见，切换快照不必等待下一次动画帧。
+    animate(baseTime);
     window.starHitTest=hit;
     window.addEventListener('resize',resize,opt);
     window.addEventListener('pointermove',point,{passive:true,...opt});

@@ -1,6 +1,6 @@
 {
   "name": "@local/star-night-theme",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "DeepSeek Harness 星夜主题 · 月牙导航、扇形会话、分层视差和可选的合奏动效。",
   "icon": "./icon.svg",
